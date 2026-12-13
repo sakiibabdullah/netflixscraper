@@ -1,0 +1,17 @@
+# Website image for Railway (the "web" stage of ./Dockerfile on its own).
+# No browser, no Netflix/mail credentials needed; listens on Railway's $PORT.
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PUBLIC_SITE=true
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --root-user-action=ignore -r requirements.txt
+COPY alembic.ini ./
+COPY alembic ./alembic
+COPY top10 ./top10
+RUN useradd --create-home --uid 1000 app
+USER app
+CMD ["sh", "-c", "exec python -m top10 web --host 0.0.0.0 --port ${PORT:-8000}"]

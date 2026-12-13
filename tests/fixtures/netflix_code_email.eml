@@ -1,0 +1,42 @@
+Return-Path: <info@account.netflix.com>
+Received: from mail.netflix.com (mail.netflix.com [198.51.100.7])
+From: Netflix <info@account.netflix.com>
+To: viewer@example.com
+Subject: Your sign-in code
+Date: Tue, 08 Dec 2026 15:02:11 +0000
+Message-ID: <abc123.signin@netflix.com>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
+
+Netflix
+
+Enter this code to sign in
+
+4817
+
+This code will expire in 15 minutes.
+
+Requested by: Chrome on Linux, near New York, United States (2026-12-08 10:02 EST)
+
+Didn't request this? Please update your password at netflix.com/password.
+
+Questions? Visit the Help Center: https://help.netflix.com
+Netflix Services United States, LLC, 121 Albright Way, Los Gatos, CA 95032, USA. SRC: 7b3f2a=
+_2026
+--b1
+Content-Type: text/html; charset="UTF-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html><body><table width=3D"100%"><tr><td><img src=3D"https://assets.nflxext.c=
+om/logo.png" alt=3D"Netflix"></td></tr>
+<tr><td style=3D"font-size:28px;font-weight:bold">Enter this code to sign in</td></tr>
+<tr><td class=3D"lrg-number" style=3D"font-size:40px;letter-spacing:6px">4817</t=
+d></tr>
+<tr><td>This code will expire in 15 minutes.</td></tr>
+<tr><td>Requested by: Chrome on Linux, near New York, United States (2026-12-08 10:02 =
+EST)</td></tr></table></body></html>
+--b1--

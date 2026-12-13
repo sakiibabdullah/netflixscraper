@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Runs &middot; Netflix US Top 10{% endblock %}
+{% block content %}
+<h1>Last 30 runs</h1>
+<div class="tablewrap">
+<table class="runs">
+  <thead><tr><th>#</th><th>Started</th><th>Duration</th><th>Status</th><th>Error / note</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr class="st-{{ r.status }}">
+      <td class="num">{{ r.id }}</td>
+      <td>{{ fmt_local(r.started_at) }}</td>
+      <td class="num">{% if r.finished_at %}{{ ((r.finished_at - r.started_at).total_seconds())|round|int }} s{% else %}&ndash;{% endif %}</td>
+      <td><span class="status {{ r.status }}">{{ r.status }}</span></td>
+      {% if show_errors %}
+      <td class="err">{{ r.error or '' }}{% if r.debug_path %}<br><small class="muted">debug: {{ r.debug_path }}</small>{% endif %}</td>
+      {% else %}
+      <td class="err">{% if r.status == 'failed' %}Could not read the Top 10 this time{% elif r.status == 'running' %}In progress{% endif %}</td>
+      {% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="5">No runs yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

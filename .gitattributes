@@ -1,0 +1,3 @@
+# Keep Linux line endings everywhere (Docker/Railway run these files on Linux).
+* text=auto eol=lf
+*.png binary

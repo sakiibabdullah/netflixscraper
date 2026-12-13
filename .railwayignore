@@ -1,0 +1,16 @@
+# Never upload secrets, local data or the virtualenv to Railway.
+.env
+.env.*
+!.env.example
+data/
+**/session.json
+**/debug/
+login_state.json
+.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+tests/
+docs/

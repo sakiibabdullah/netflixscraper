@@ -1,0 +1,45 @@
+# Decisions
+
+- HTML parsing uses BeautifulSoup (stdlib html.parser backend) on `page.content()`, so the live collector and the fixture tests share exactly the same parser code.
+- Selectors are CSS selectors (soupsieve syntax, also valid in Playwright) plus header regexes, all in `top10/selectors.py`.
+- Unit tests run against SQLite in memory; models use only portable types so the same code runs on PostgreSQL 16 in production (no local Postgres available in the build environment).
+- Credentials are `SecretStr` in settings; a logging filter redacts known secret values and masks every e-mail address in log output.
+- Git commits in this repo use a local identity 'Claude (agent) <noreply@anthropic.com>' (no global git identity was configured).
+- Title identity: match by netflix_id first, otherwise by case-insensitive name + type. Titles in the combined list get type "unknown" unless they match a known show/movie; the type is upgraded when the title later appears in a typed list.
+- Re-saving a chart replaces its entries and recomputes first_seen/last_seen of every affected title from chart_entries, so saving is idempotent.
+- A list is rejected unless it has exactly 10 entries, ranks 1..10 once each, no empty names and no duplicate titles.
+- "Days in Top 10" counts distinct dates in any list; "best rank" is the lowest rank in any list (typed lists win ties).
+- Previous-day comparison uses the most recent earlier chart of the same list type, so a missed day does not make the whole list look NEW.
+- Rank within a row comes from the card's `slider-item-N` class (N+1); if that is missing, DOM order is used. Carousel clones (`slider-item-` without number) and skeleton cards without a name are skipped.
+- A row that is only partly rendered is completed by clicking the row's "next" arrow and merging snapshots by rank (`merge_rows`).
+- Title names come from the card link's aria-label, then `.fallback-text`, then the image alt; netflix_id from the /watch/ or /title/ link, then the tracking context.
+- Fixture HTML was written by hand to mirror the logged-in Netflix markup as last known (lolomoRow / slider-item / title-card); real pages may differ, which is why all selectors live in top10/selectors.py.
+- Login guard: the date of the last login attempt is stored in DATA_DIR/login_state.json (in TIMEZONE). The collector makes at most one login attempt per day and never retries; deleting that file is the manual override.
+- The attempt is recorded *before* typing credentials, so a crash mid-login still counts as today's attempt.
+- Session cookies are refreshed (storage_state re-saved) after every successful run, and session.json is chmod 600 inside a 700 data dir.
+- Video/audio network requests and any navigation to /watch/ are aborted by a Playwright route, so nothing can ever play.
+- Chromium runs headless with a normal desktop Chrome user agent (the default headless UA contains "HeadlessChrome"), locale en-US, the configured time zone and a 1440x900 viewport.
+- Page state (login / code / profile gate / home / captcha / account page / unknown) is decided from page HTML by `classify_page`; an unknown page gets two short retries before the run stops with debug files.
+- IMAP: only messages from a *.netflix.com sender, unread, dated within the last 10 minutes are considered; bodies are fetched with BODY.PEEK so only the message whose code is used gets marked read. The poll checks at 0, 10, ..., 120 s (13 checks).
+- Sign-in codes are registered with the log redactor as soon as they are read.
+- If a configured profile name is not on the profile page, the run stops (we never create or edit profiles).
+- Credentials are typed with Playwright `fill` (not keystroke-by-keystroke), with 2-5 s random pauses between actions.
+- Shows and movies are required: if either is missing or invalid the run is "failed" (alert sent) but every valid list is still saved. The combined row is optional: a problem with it is stored as a "warning: ..." note on a successful run.
+- Each list is saved in its own savepoint so one bad list cannot roll back the others.
+- A file lock (DATA_DIR/collector.lock) prevents two collector runs at once; runs left "running" for more than 2 hours are closed as "interrupted" at the next start.
+- The chart date is "today" in TIMEZONE (America/New_York by default) at the time of the run.
+- If the very first chart has no previous chart, no arrows/NEW badges are shown (nothing to compare with).
+- Scheduler: APScheduler BlockingScheduler, cron at COLLECT_TIME in TIMEZONE, max 1 instance, coalesced, 3 h misfire grace (if the container was down at 10:00 it runs when it comes back, same morning).
+- E-mail: port 465 uses implicit SSL, any other port uses STARTTLS. Mail failures are logged, never crash a run. Secrets are scrubbed from mail bodies.
+- Daily summary subject shows the #1 show and #1 movie and the number of new entries; body has text and HTML parts.
+- Extra CLI commands `web` (uvicorn) and `migrate` (alembic upgrade head) were added for convenience.
+- Website: dark Netflix-like theme, CSS grid so the lists sit side by side on wide screens and stack on phones; zero JavaScript (the date picker is a plain GET form that redirects to /date/YYYY-MM-DD).
+- Times on the website and in e-mails are shown in TIMEZONE; the JSON API returns ISO 8601 UTC timestamps.
+- Unknown dates return 404 (HTML page for browsers, JSON `{"detail": ...}` for /api and /health). /health returns 503 if the database is unreachable.
+- devseed uses made-up title names (never real ones) with a fixed random seed, and skips dates that already have charts, so it never overwrites real data. It also adds sample run records, including occasional failures.
+- FastAPI's interactive API docs are at /api/docs.
+- Docker: one Dockerfile with two targets. `web` has no browser and gets no `.env` (only DATABASE_URL with the read-only user and TIMEZONE); `collector` has Chromium, gets `.env`, runs `migrate` then the scheduler. The website is published on 127.0.0.1:8000 only.
+- Read-only DB user `top10_ro` is created by a Postgres init script with SELECT on all current tables, default privileges for tables created later by migrations, and `default_transaction_read_only = on`.
+- Chromium in Docker gets `shm_size: 1gb`.
+- Added `python -m top10 mail-test` (sends a test e-mail, logs in to IMAP read-only and counts unread mail) so mail settings can be checked without touching Netflix.
+- Database passwords must be URL-safe (letters/digits) because Compose builds the DATABASE_URL from them.

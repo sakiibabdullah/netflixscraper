@@ -1,0 +1,23 @@
+{% macro badge(e) -%}
+  {%- if e.change == 'new' -%}<span class="chg new" title="New in the Top 10">NEW</span>
+  {%- elif e.change == 'up' -%}<span class="chg up" title="Up {{ e.delta }} (was #{{ e.prev_rank }})">&#9650;{{ e.delta }}</span>
+  {%- elif e.change == 'down' -%}<span class="chg down" title="Down {{ -e.delta }} (was #{{ e.prev_rank }})">&#9660;{{ -e.delta }}</span>
+  {%- elif e.change == 'same' -%}<span class="chg same" title="Same as before">=</span>
+  {%- else -%}<span class="chg none"></span>{%- endif -%}
+{%- endmacro %}
+
+{% macro chart(list_type, entries, labels) -%}
+<section class="chart chart-{{ list_type }}">
+  <h2>{{ labels[list_type] }}</h2>
+  <ol class="ranks">
+  {% for e in entries %}
+    <li>
+      <span class="rank">{{ e.rank }}</span>
+      <a class="name" href="/title/{{ e.title_id }}">{{ e.name }}</a>
+      {% if list_type == 'combined' and e.type != 'unknown' %}<span class="type">{{ e.type }}</span>{% endif %}
+      {{ badge(e) }}
+    </li>
+  {% endfor %}
+  </ol>
+</section>
+{%- endmacro %}

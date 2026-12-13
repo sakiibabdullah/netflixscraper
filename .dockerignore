@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+data/
+**/session.json
+**/debug/
+tests/
+docs/
+.venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/

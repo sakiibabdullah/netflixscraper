@@ -1,0 +1,9 @@
+# Shared Railway settings for both services (collector and web).
+# Each service picks its Dockerfile with the RAILWAY_DOCKERFILE_PATH variable:
+#   collector -> Dockerfile.collector     web -> Dockerfile.web
+[build]
+builder = "DOCKERFILE"
+
+[deploy]
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

@@ -1,0 +1,59 @@
+# Netflix US Top 10 Tracker
+#   docker compose up -d --build        start everything
+#   docker compose run --rm collector python -m top10 login-test
+#   docker compose run --rm collector python -m top10 collect
+name: top10
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: top10
+      POSTGRES_USER: top10
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      # used once by docker/db-init/01-readonly-user.sh to create the website's read-only user
+      DB_RO_PASSWORD: ${DB_RO_PASSWORD:?Set DB_RO_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U top10 -d top10"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  collector:
+    build:
+      context: .
+      target: collector
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://top10:${POSTGRES_PASSWORD}@db:5432/top10
+      DATA_DIR: /data
+    volumes:
+      - ./data:/data
+    shm_size: 1gb  # Chromium needs more than Docker's default 64 MB /dev/shm
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    # No env_file on purpose: the website never sees Netflix or mail credentials.
+    environment:
+      DATABASE_URL: postgresql+psycopg://top10_ro:${DB_RO_PASSWORD}@db:5432/top10
+      TIMEZONE: ${TIMEZONE:-America/New_York}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

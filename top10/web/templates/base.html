@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Netflix US Top 10{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="/"><span class="logo">TOP<b>10</b></span> Netflix US Tracker</a>
+  <nav>
+    <a href="/">Latest</a>
+    <a href="/runs">Runs</a>
+    <form class="datepick" action="/date" method="get">
+      <label for="d" class="sr">Go to date</label>
+      <input type="date" id="d" name="d" value="{{ day.isoformat() if day is defined and day else '' }}">
+      <button type="submit">Go</button>
+    </form>
+  </nav>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+<footer class="site">
+  {% if last_update is not none %}<p>Last successful update: <strong>{{ last_update }}</strong></p>{% endif %}
+  <p class="muted">Data read daily from the logged-in Netflix home page (United States). Personal project.</p>
+</footer>
+</body>
+</html>

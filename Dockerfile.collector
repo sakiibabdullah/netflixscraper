@@ -1,0 +1,22 @@
+# Collector image for Railway (Railway builds one Dockerfile per service and cannot pick a
+# multi-stage target, so this is the "collector" stage of ./Dockerfile on its own).
+# Runs as root because Railway mounts volumes owned by root.
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    DATA_DIR=/data
+WORKDIR /app
+# libatomic1: needed by Playwright's bundled Node driver, missing from the slim image
+RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+COPY requirements.txt .
+RUN pip install --root-user-action=ignore -r requirements.txt \
+    && playwright install --with-deps chromium
+COPY alembic.ini ./
+COPY alembic ./alembic
+COPY top10 ./top10
+RUN mkdir -p /data
+CMD ["sh", "-c", "python -m top10 migrate && exec python -m top10 schedule"]

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chart %}
+{% block title %}Netflix US Top 10 &middot; {{ day.isoformat() }}{% endblock %}
+{% block content %}
+<div class="daynav">
+  {% if prev %}<a class="prev" href="/date/{{ prev.isoformat() }}" rel="prev">&larr; {{ prev|fmt_date('%b %-d') }}</a>{% else %}<span class="prev disabled">&larr;</span>{% endif %}
+  <h1>{{ day|fmt_date('%A, %B %-d, %Y') }}{% if is_latest %} <span class="tag">latest</span>{% endif %}</h1>
+  {% if next %}<a class="next" href="/date/{{ next.isoformat() }}" rel="next">{{ next|fmt_date('%b %-d') }} &rarr;</a>{% else %}<span class="next disabled">&rarr;</span>{% endif %}
+</div>
+{% if lists %}
+<div class="charts">
+  {% for list_type, entries in lists.items() %}{{ chart(list_type, entries, labels) }}{% endfor %}
+</div>
+<p class="muted small">Arrows compare with the previous saved day. <span class="chg new">NEW</span> = entered the Top 10.
+  JSON: <a href="/api/top10/{{ day.isoformat() }}">/api/top10/{{ day.isoformat() }}</a></p>
+{% else %}
+<p class="notice">No Top 10 was saved for this date.</p>
+{% endif %}
+{% endblock %}
