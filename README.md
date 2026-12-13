@@ -20,6 +20,8 @@ Design notes: [docs/PLAN.md](docs/PLAN.md). Every judgement call: [docs/DECISION
 | `/runs` | last 30 collector runs with status and errors |
 | `/api/top10/latest`, `/api/top10/YYYY-MM-DD` | JSON |
 | `/health` | JSON health check (503 if the database is down) |
+| `/healthz` | `{"status": "ok", "last_successful_run": "YYYY-MM-DD", ...}` |
+| `/api/v1/latest`, `/api/v1/day/YYYY-MM-DD`, `/api/v1/days`, `/api/v1/title/{id}` | internal JSON API for EdgeFront; needs header `X-Internal-Token` = `EDGEFRONT_INTERNAL_TOKEN` (401 otherwise). Titles and ranks only. |
 
 Every page shows **"Last successful update: …"**.
 

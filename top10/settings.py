@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     site_url: str = ""
     # Public website: hide run error details / debug paths and database errors from visitors
     public_site: bool = False
+    # Shared secret EdgeFront sends as X-Internal-Token on /api/v1/*; empty = API refuses everyone
+    edgefront_internal_token: SecretStr = SecretStr("")
     headless: bool = True
     action_delay_min: float = Field(default=2.0, ge=0)
     action_delay_max: float = Field(default=5.0, ge=0)
@@ -104,7 +106,11 @@ class Settings(BaseSettings):
 
     def secret_values(self) -> list[str]:
         """Values that must never appear in logs."""
-        vals = [self.netflix_password.get_secret_value(), self.mail_app_password.get_secret_value()]
+        vals = [
+            self.netflix_password.get_secret_value(),
+            self.mail_app_password.get_secret_value(),
+            self.edgefront_internal_token.get_secret_value(),
+        ]
         return [v for v in vals if v]
 
 

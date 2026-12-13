@@ -1,5 +1,6 @@
 # Website image for Railway (the "web" stage of ./Dockerfile on its own).
-# No browser, no Netflix/mail credentials needed; listens on Railway's $PORT.
+# No browser, no Netflix/mail credentials needed; listens on Railway's $PORT on every address
+# (IPv4 and IPv6, "::"), so http://netflix-web.railway.internal:$PORT works over private networking.
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -14,4 +15,4 @@ COPY alembic ./alembic
 COPY top10 ./top10
 RUN useradd --create-home --uid 1000 app
 USER app
-CMD ["sh", "-c", "exec python -m top10 web --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "exec python -m top10 web --host :: --port ${PORT:-8000}"]

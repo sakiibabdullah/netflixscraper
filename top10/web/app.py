@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import date, datetime
 from pathlib import Path
-from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -17,11 +15,14 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from top10 import __version__
 from top10.dates import fmt_date
-from top10.db import get_sessionmaker
 from top10.models import as_utc
 from top10.ranking import LIST_LABELS, ranked_day
 from top10.repository import last_success, latest_date, neighbour_dates, recent_runs, title_stats
-from top10.settings import Settings, get_settings
+from top10.settings import Settings
+from top10.web.api_v1 import router as api_v1_router
+from top10.web.deps import DB, Conf, get_db
+
+__all__ = ["app", "get_db"]
 
 HERE = Path(__file__).parent
 
@@ -31,18 +32,7 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.filters["fmt_date"] = fmt_date
-
-
-def get_db() -> Iterator[Session]:
-    session = get_sessionmaker(get_settings().database_url)()
-    try:
-        yield session
-    finally:
-        session.close()
-
-
-DB = Annotated[Session, Depends(get_db)]
-Conf = Annotated[Settings, Depends(get_settings)]
+app.include_router(api_v1_router)
 
 
 def _local(dt: datetime | None, s: Settings) -> str:
@@ -170,9 +160,23 @@ def health(db: DB, s: Conf):
     }
 
 
+@app.get("/healthz")
+def healthz(db: DB, s: Conf):
+    """For Railway / EdgeFront: the date of the last successful collector run (in TIMEZONE)."""
+    try:
+        ls = last_success(db)
+    except Exception:  # noqa: BLE001
+        return JSONResponse({"status": "error", "last_successful_run": None}, status_code=503)
+    return {
+        "status": "ok",
+        "last_successful_run": as_utc(ls).astimezone(s.tz).date().isoformat() if ls else None,
+        "last_successful_run_at": as_utc(ls).isoformat() if ls else None,
+    }
+
+
 @app.exception_handler(StarletteHTTPException)
 async def http_error(request: Request, exc: StarletteHTTPException):
-    if request.url.path.startswith("/api/") or request.url.path == "/health":
+    if request.url.path.startswith("/api/") or request.url.path in ("/health", "/healthz"):
         return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
     return templates.TemplateResponse(
         request,
